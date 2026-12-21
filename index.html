@@ -1,0 +1,387 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>SUNCOAST — Open World Action</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <!-- WebGL Canvas Container -->
+  <div id="game-root">
+    <canvas id="game-canvas"></canvas>
+    <div id="vignette"></div>
+    <div id="rain-overlay"></div>
+    <div id="damage-flash"></div>
+    <div id="door-fade"></div>
+  </div>
+
+  <!-- Busted / Wasted Cinematic Overlay -->
+  <div id="status-overlay" class="overlay-screen hidden">
+    <div class="status-banner">
+      <div id="status-title" class="status-title busted">BUSTED</div>
+      <div id="status-sub" class="status-sub">Arrested by SCPD &bull; Bail Paid: -$150</div>
+    </div>
+  </div>
+
+  <!-- Loading Screen -->
+  <div id="loading-screen" class="overlay-screen">
+    <div class="loading-inner">
+      <div class="brand-kicker">SUNCOAST STUDIOS PRESENTS</div>
+      <h1 class="brand-title">SUN<span>COAST</span></h1>
+      <div class="loading-sub">Loading Open World...</div>
+      <div class="loading-bar-track">
+        <div id="loading-bar-fill" class="loading-bar-fill"></div>
+      </div>
+      <div id="loading-status" class="loading-status">Initializing engine...</div>
+    </div>
+  </div>
+
+  <!-- Main Menu (over live 3D city flythrough) -->
+  <div id="main-menu" class="overlay-screen hidden">
+    <div class="menu-gradient"></div>
+    <div class="menu-content">
+      <div class="brand-kicker">OPEN-WORLD ACTION SANDBOX</div>
+      <h1 class="brand-title">SUN<span>COAST</span></h1>
+      <p class="menu-tagline">Explore Suncoast Bay as <strong>Jason</strong> — drive, walk, enter buildings, and live the city.</p>
+
+      <div class="menu-buttons">
+        <button id="btn-new-game" class="btn-primary">NEW GAME</button>
+        <button id="btn-continue" class="btn-secondary hidden">CONTINUE</button>
+        <button id="btn-open-settings" class="btn-secondary">SETTINGS</button>
+        <button id="btn-open-controls" class="btn-secondary">CONTROLS</button>
+      </div>
+
+      <div class="menu-footer">
+        <span>v1.0.0 PC WebGL Build</span>
+        <span>&bull;</span>
+        <span>Press <b>F11</b> for Fullscreen</span>
+        <span>&bull;</span>
+        <span>Original IP &amp; Procedural Assets</span>
+      </div>
+    </div>
+    <div class="menu-badge">
+      <div class="badge-dot"></div>
+      <span>LIVE CITY SIMULATION</span>
+    </div>
+  </div>
+
+  <!-- In-Game HUD -->
+  <div id="hud" class="hidden">
+    <!-- Top Left: District / Objective / Notifications -->
+    <div id="hud-top-left">
+      <div id="district-banner" class="hidden">
+        <div id="district-name">OCEAN PROMENADE</div>
+        <div id="district-sub">Coastal District</div>
+      </div>
+      <div id="toast-container"></div>
+    </div>
+
+    <!-- Top Right: Stats, Time, Weather, Wanted -->
+    <div id="hud-top-right">
+      <div class="hud-pill stats-pill">
+        <span id="hud-clock">17:30</span>
+        <span class="sep">|</span>
+        <span id="hud-weather">CLEAR</span>
+        <span class="sep">|</span>
+        <span id="hud-fps">-- FPS</span>
+      </div>
+      <div class="hud-pill money-pill">
+        <span class="currency">$</span><span id="hud-cash">2,500</span>
+      </div>
+      <div id="wanted-stars" class="wanted-stars hidden" aria-label="Wanted level">
+        <span class="star">&#9733;</span>
+        <span class="star">&#9733;</span>
+        <span class="star">&#9733;</span>
+        <span class="star">&#9733;</span>
+        <span class="star">&#9733;</span>
+      </div>
+      <div id="health-wrap">
+        <div class="bar-label">JASON</div>
+        <div class="bar-track"><div id="health-fill" class="bar-fill health"></div></div>
+      </div>
+      <div id="stamina-wrap">
+        <div class="bar-track thin"><div id="stamina-fill" class="bar-fill stamina"></div></div>
+      </div>
+      <div id="radio-badge" class="hidden">RADIO: <span id="radio-name">OFF</span></div>
+      <div id="weapon-hud">
+        <div class="weapon-row">
+          <span class="w-slot active" data-w="0">1 FISTS</span>
+          <span class="w-slot" data-w="1">2 PISTOL</span>
+          <span class="w-slot" data-w="2">3 SMG</span>
+          <span class="w-slot" data-w="3">4 SHOTGUN</span>
+        </div>
+        <div id="weapon-meta">FISTS &bull; <b>LMB / Q</b> Attack &bull; <b>Scroll</b> Switch</div>
+      </div>
+    </div>
+
+    <!-- Bottom Left: Minimap Radar -->
+    <div id="hud-bottom-left">
+      <div class="minimap-frame">
+        <canvas id="minimap-canvas" width="210" height="210"></canvas>
+        <div id="minimap-north" class="minimap-north">N</div>
+        <div class="minimap-ring"></div>
+      </div>
+      <div class="hud-hints">
+        <span><b>M</b> Map</span>
+        <span><b>TAB</b> Menu</span>
+        <span><b>C</b> Cam</span>
+        <span><b>T</b> Time</span>
+        <span><b>Y</b> Rain</span>
+      </div>
+    </div>
+
+    <!-- Bottom Center: Contextual Interaction Prompt & Dialogue -->
+    <div id="hud-bottom-center">
+      <div id="npc-dialogue" class="hidden">
+        <div id="npc-name">CITIZEN</div>
+        <div id="npc-line">"Beautiful evening out by the bay."</div>
+      </div>
+      <div id="interact-prompt" class="hidden">
+        <span class="key-badge" id="prompt-key">E</span>
+        <span id="prompt-text">Interact</span>
+      </div>
+      <div id="pointer-lock-hint" class="hidden">
+        Click canvas or drag mouse to look around &bull; <b>ESC</b> Pause
+      </div>
+    </div>
+
+    <!-- Bottom Right: Speedometer (in vehicle) -->
+    <div id="vehicle-hud" class="hidden">
+      <div class="veh-meta">
+        <div id="veh-class">SUPERCAR</div>
+        <div id="veh-name">SOLARIS GT</div>
+      </div>
+      <div id="veh-top-speed" class="veh-top">TOP: 209 KM/H</div>
+      <div class="speedo-row">
+        <div class="speedo-num-wrap">
+          <span id="speed-value">0</span>
+          <span class="speed-unit">KM/H</span>
+        </div>
+        <div class="gear-box">
+          <span class="gear-label">GEAR</span>
+          <span id="gear-value">N</span>
+        </div>
+      </div>
+      <div class="veh-indicators">
+        <span id="ind-lights" class="ind-chip">LIGHTS [H]</span>
+        <span id="ind-brake" class="ind-chip">DRIFT [SPACE]</span>
+        <span id="ind-exit" class="ind-chip">EXIT [F]</span>
+      </div>
+    </div>
+
+    <!-- Subtle crosshair for indoor / look interaction -->
+    <div id="reticle"></div>
+  </div>
+
+  <!-- Pause Menu (ESC) -->
+  <div id="pause-menu" class="overlay-screen hidden modal-backdrop">
+    <div class="modal-card compact">
+      <h2 class="modal-title">PAUSED</h2>
+      <div class="modal-subtitle">Suncoast &bull; Jason</div>
+      <div class="modal-stack">
+        <button id="btn-resume" class="btn-primary">RESUME</button>
+        <button id="btn-save-game" class="btn-secondary">SAVE GAME</button>
+        <button id="btn-pause-map" class="btn-secondary">WORLD MAP [M]</button>
+        <button id="btn-pause-settings" class="btn-secondary">SETTINGS</button>
+        <button id="btn-pause-controls" class="btn-secondary">CONTROLS</button>
+        <button id="btn-quit-title" class="btn-danger">QUIT TO TITLE</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Character & Quick Status Menu (TAB) -->
+  <div id="char-menu" class="overlay-screen hidden modal-backdrop">
+    <div class="modal-card wide">
+      <div class="modal-header">
+        <div>
+          <h2 class="modal-title">JASON — FIELD PROFILE</h2>
+          <div class="modal-subtitle" id="char-location">Location: Ocean Promenade</div>
+        </div>
+        <button id="btn-close-char" class="btn-icon">&times;</button>
+      </div>
+      <div class="char-grid">
+        <div class="stat-tile"><div class="stat-label">HEALTH</div><div class="stat-val" id="stat-health">100%</div></div>
+        <div class="stat-tile"><div class="stat-label">CASH</div><div class="stat-val" id="stat-cash">$2,500</div></div>
+        <div class="stat-tile"><div class="stat-label">WANTED</div><div class="stat-val" id="stat-wanted">0 / 5</div></div>
+        <div class="stat-tile"><div class="stat-label">VEHICLES DRIVEN</div><div class="stat-val" id="stat-vehicles">0</div></div>
+        <div class="stat-tile"><div class="stat-label">INTERIORS VISITED</div><div class="stat-val" id="stat-interiors">0 / 4</div></div>
+        <div class="stat-tile"><div class="stat-label">CITIZENS MET</div><div class="stat-val" id="stat-npcs">0</div></div>
+      </div>
+      <div class="quick-actions">
+        <div class="section-label">QUICK TELEPORT (DEV / EXPLORE)</div>
+        <div class="chip-row">
+          <button class="chip-btn" data-tp="home">Jason's Villa</button>
+          <button class="chip-btn" data-tp="beach">Ocean Beach &amp; Pier</button>
+          <button class="chip-btn" data-tp="downtown">Downtown Core</button>
+          <button class="chip-btn" data-tp="plaza">Founders Plaza</button>
+          <button class="chip-btn" data-tp="museum">City Museum</button>
+          <button class="chip-btn" data-tp="gas">Gas Station</button>
+          <button class="chip-btn" data-tp="park">Central Park</button>
+        </div>
+      </div>
+      <div class="modal-footer-row">
+        <button id="btn-char-resume" class="btn-primary">BACK TO GAME [TAB]</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Settings Modal -->
+  <div id="settings-menu" class="overlay-screen hidden modal-backdrop">
+    <div class="modal-card wide">
+      <div class="modal-header">
+        <div>
+          <h2 class="modal-title">SETTINGS</h2>
+          <div class="modal-subtitle">Graphics, Population, Audio &amp; World Controls</div>
+        </div>
+        <button id="btn-close-settings" class="btn-icon">&times;</button>
+      </div>
+
+      <div class="settings-grid">
+        <div class="setting-row">
+          <label for="set-quality">Graphics Preset</label>
+          <select id="set-quality">
+            <option value="low">Low (High FPS)</option>
+            <option value="medium">Medium</option>
+            <option value="high" selected>High</option>
+            <option value="ultra">Ultra</option>
+          </select>
+        </div>
+        <div class="setting-row">
+          <label for="set-ped-density">Pedestrian Density <span id="val-ped-density">75%</span></label>
+          <input id="set-ped-density" type="range" min="15" max="100" step="5" value="75" />
+        </div>
+        <div class="setting-row">
+          <label for="set-traffic-density">Traffic Density <span id="val-traffic-density">75%</span></label>
+          <input id="set-traffic-density" type="range" min="15" max="100" step="5" value="75" />
+        </div>
+        <div class="setting-row">
+          <label for="set-sensitivity">Mouse Sensitivity <span id="val-sensitivity">1.0x</span></label>
+          <input id="set-sensitivity" type="range" min="0.3" max="2.5" step="0.1" value="1.0" />
+        </div>
+        <div class="setting-row">
+          <label for="set-volume">Master Volume <span id="val-volume">65%</span></label>
+          <input id="set-volume" type="range" min="0" max="100" step="5" value="65" />
+        </div>
+        <div class="setting-row">
+          <label for="set-time-preset">Time of Day</label>
+          <select id="set-time-preset">
+            <option value="auto">Dynamic Cycle</option>
+            <option value="6.5">Sunrise (06:30)</option>
+            <option value="12.5">Midday (12:30)</option>
+            <option value="17.8" selected>Golden Sunset (17:48)</option>
+            <option value="22.5">Night (22:30)</option>
+          </select>
+        </div>
+        <div class="setting-row">
+          <label for="set-weather">Weather</label>
+          <select id="set-weather">
+            <option value="clear" selected>Clear</option>
+            <option value="rain">Rain &amp; Wet Roads</option>
+            <option value="fog">Coastal Fog</option>
+          </select>
+        </div>
+        <div class="setting-row">
+          <label for="set-invert-y">Invert Camera Y</label>
+          <input id="set-invert-y" type="checkbox" />
+        </div>
+      </div>
+
+      <div class="modal-footer-row">
+        <button id="btn-apply-settings" class="btn-primary">APPLY &amp; CLOSE</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Controls Reference Modal -->
+  <div id="controls-menu" class="overlay-screen hidden modal-backdrop">
+    <div class="modal-card wide">
+      <div class="modal-header">
+        <div>
+          <h2 class="modal-title">CONTROLS</h2>
+          <div class="modal-subtitle">Keyboard &amp; Mouse Bindings</div>
+        </div>
+        <button id="btn-close-controls" class="btn-icon">&times;</button>
+      </div>
+      <div class="controls-columns">
+        <div>
+          <div class="section-label">ON FOOT (JASON)</div>
+          <div class="ctrl-item"><kbd>W A S D</kbd><span>Move</span></div>
+          <div class="ctrl-item"><kbd>SHIFT</kbd><span>Sprint</span></div>
+          <div class="ctrl-item"><kbd>SPACE</kbd><span>Jump</span></div>
+          <div class="ctrl-item"><kbd>CTRL</kbd><span>Crouch</span></div>
+          <div class="ctrl-item"><kbd>E</kbd><span>Interact / Door / Enter Car / Talk</span></div>
+          <div class="ctrl-item"><kbd>LMB / Q</kbd><span>Punch / Fire Weapon</span></div>
+          <div class="ctrl-item"><kbd>Scroll / 1-4</kbd><span>Switch Weapon</span></div>
+          <div class="ctrl-item"><kbd>C</kbd><span>Cycle Camera View</span></div>
+          <div class="ctrl-item"><kbd>Mouse</kbd><span>Look Around (Click or Drag)</span></div>
+        </div>
+        <div>
+          <div class="section-label">VEHICLES &amp; WORLD</div>
+          <div class="ctrl-item"><kbd>W / S</kbd><span>Accelerate / Brake &amp; Reverse</span></div>
+          <div class="ctrl-item"><kbd>A / D</kbd><span>Steer Left / Right</span></div>
+          <div class="ctrl-item"><kbd>SPACE</kbd><span>Handbrake / Drift</span></div>
+          <div class="ctrl-item"><kbd>F</kbd><span>Exit Vehicle</span></div>
+          <div class="ctrl-item"><kbd>H</kbd><span>Toggle Headlights</span></div>
+          <div class="ctrl-item"><kbd>G</kbd><span>Horn</span></div>
+          <div class="ctrl-item"><kbd>R</kbd><span>Cycle Radio Station</span></div>
+          <div class="ctrl-item"><kbd>M / TAB / ESC</kbd><span>World Map / Profile / Pause</span></div>
+          <div class="ctrl-item"><kbd>T / Y</kbd><span>Cycle Time of Day / Toggle Rain</span></div>
+        </div>
+      </div>
+      <div class="modal-footer-row">
+        <button id="btn-controls-done" class="btn-primary">GOT IT</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- World Map (M) -->
+  <div id="map-menu" class="overlay-screen hidden modal-backdrop">
+    <div class="modal-card map-card">
+      <div class="modal-header">
+        <div>
+          <h2 class="modal-title">SUNCOAST — WORLD MAP</h2>
+          <div class="modal-subtitle">Click anywhere on the map to set a GPS waypoint &bull; Press <b>M</b> to close</div>
+        </div>
+        <button id="btn-close-map" class="btn-icon">&times;</button>
+      </div>
+      <div class="map-body">
+        <canvas id="worldmap-canvas" width="760" height="520"></canvas>
+        <div class="map-legend">
+          <div class="section-label">LEGEND</div>
+          <div class="leg-item"><span class="dot player"></span>Jason (You)</div>
+          <div class="leg-item"><span class="dot interior"></span>Enterable Building</div>
+          <div class="leg-item"><span class="dot landmark"></span>Monument / Police HQ</div>
+          <div class="leg-item"><span class="dot vehicle"></span>Traffic / Vehicles</div>
+          <div class="leg-item"><span class="dot police"></span>Police Unit / Officer</div>
+          <div class="leg-item"><span class="dot cash"></span>Dropped Cash</div>
+          <div class="leg-item"><span class="dot waypoint"></span>GPS Waypoint</div>
+          <div class="section-label mt">ENTERABLE LOCATIONS</div>
+          <ul id="map-poi-list" class="poi-list"></ul>
+          <button id="btn-clear-waypoint" class="btn-secondary small">CLEAR WAYPOINT</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Three.js UMD Global Build -->
+  <script src="https://cdn.jsdelivr.net/npm/three@0.147.0/build/three.min.js"></script>
+  <script>
+    if (typeof THREE === 'undefined') {
+      document.write('<script src="https://unpkg.com/three@0.147.0/build/three.min.js"><\/script>');
+    }
+  </script>
+
+  <!-- Game Modules (classic scripts so file:// and http:// both work) -->
+  <script src="js/config.js"></script>
+  <script src="js/textures.js"></script>
+  <script src="js/audio.js"></script>
+  <script src="js/world.js"></script>
+  <script src="js/interiors.js"></script>
+  <script src="js/character.js"></script>
+  <script src="js/vehicles.js"></script>
+  <script src="js/pedestrians.js"></script>
+  <script src="js/ui.js"></script>
+  <script src="js/main.js"></script>
+</body>
+</html>
